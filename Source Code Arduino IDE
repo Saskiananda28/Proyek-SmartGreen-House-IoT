@@ -1,0 +1,120 @@
+#define BLYNK_PRINT Serial
+#define BLYNK_TEMPLATE_ID "TMPL66YEsfP45"
+#define BLYNK_TEMPLATE_NAME "Sensor lampu"
+#define BLYNK_AUTH_TOKEN "yg3Doyh_hVig1UvYvT09pO9PM6MroQkv"
+
+#include <WiFi.h>
+#include <WiFiClient.h>
+#include <BlynkSimpleEsp32.h>
+#include <ESP32Servo.h>
+
+// WiFi
+char ssid[] = "sukses sejahtera";
+char pass[] = "oncom lu";
+
+// LDR dan Lampu
+#define LDR_DO 23
+#define LED_PIN 19
+
+// Servo
+#define SERVO_PIN 18
+
+// Ultrasonik
+#define TRIG_PIN 5
+#define ECHO_PIN 4
+
+// Servo
+Servo myServo;
+
+// Variabel
+int kondisiLDR;
+long durasi;
+float jarak;
+
+void setup() {
+
+  Serial.begin(115200);
+
+  pinMode(LDR_DO, INPUT);
+  pinMode(LED_PIN, OUTPUT);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+
+  myServo.attach(SERVO_PIN);
+
+  // Posisi awal pintu tertutup
+  myServo.write(90);
+
+  Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass);
+}
+
+void loop() {
+
+  Blynk.run();
+
+  // =====================
+  // SENSOR LDR
+  // =====================
+
+  kondisiLDR = digitalRead(LDR_DO);
+
+  if (kondisiLDR == HIGH) {
+
+    digitalWrite(LED_PIN, HIGH);
+    Serial.println("Lampu ON");
+
+  } else {
+
+    digitalWrite(LED_PIN, LOW);
+    Serial.println("Lampu OFF");
+  }
+
+  Blynk.virtualWrite(V23, kondisiLDR);
+  Blynk.virtualWrite(V21, digitalRead(LED_PIN));
+
+  // =====================
+  // ULTRASONIK
+  // =====================
+
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(TRIG_PIN, LOW);
+
+  durasi = pulseIn(ECHO_PIN, HIGH);
+
+  jarak = durasi * 0.034 / 2;
+
+  Serial.print("Jarak: ");
+  Serial.print(jarak);
+  Serial.println(" cm");
+
+  // =====================
+  // PINTU OTOMATIS
+  // =====================
+
+  if (jarak > 0 && jarak <= 7) {
+
+    myServo.write(0);
+
+    Serial.println("Pintu Terbuka");
+
+    Blynk.virtualWrite(V18, 0);
+
+  } else {
+
+    myServo.write(90);
+
+    Serial.println("Pintu Tertutup");
+
+    Blynk.virtualWrite(V18, 90);
+  }
+
+  Blynk.virtualWrite(V22, jarak);
+
+  delay(500);
+}
